@@ -556,7 +556,7 @@
 <script>
 
 // =====================================
-// 1. AUTHENTIFICATION
+//AUTHENTIFICATION
 // =====================================
 
 const token = localStorage.getItem("access_token");
@@ -571,7 +571,7 @@ if (!token) {
 
 
 // =====================================
-// 2. VERIFICATION DE L'UTILISATEUR
+// VERIFICATION DE L'UTILISATEUR
 // =====================================
 
 async function verifierUtilisateur() {
@@ -609,7 +609,7 @@ async function verifierUtilisateur() {
 
 
 // =====================================
-// 3. CHARGEMENT DES COMPTES
+// CHARGEMENT DES COMPTES
 // =====================================
 
 async function chargerComptes() {
@@ -627,6 +627,7 @@ async function chargerComptes() {
         }
 
         const resultat = await response.json();
+      
         const comptes = resultat.data || [];
 
         // Mise à jour des statistiques
@@ -719,7 +720,7 @@ async function chargerComptes() {
 
 
 // =====================================
-// 4. REMPLIR LES LISTES DE COMPTES
+// REMPLIR LES LISTES DE COMPTES
 // =====================================
 
 function remplirListeComptes(elementId, comptes) {
@@ -760,20 +761,42 @@ function remplirListeComptes(elementId, comptes) {
 // 5. CHARGEMENT DES TRANSACTIONS
 // =====================================
 
+
 async function chargerTransactions(dateDebut = "", dateFin = "") {
-
     try {
+        // Récupérer toutes les transactions pour le compteur
+        const responseTotal = await fetch("/transactions/history", {
+            headers: {
+                "Authorization": "Bearer " + token
+            }
+        });
 
+        if (!responseTotal.ok) {
+            throw new Error("Impossible de récupérer les transactions.");
+        }
+
+        const resultatTotal = await responseTotal.json();
+        const toutesTransactions = Array.isArray(resultatTotal)
+    ? resultatTotal
+    : (resultatTotal.data || []);
+
+        // Mettre à jour le compteur général
+        document.getElementById("totalTransactions").textContent =
+            toutesTransactions.length;
+
+        // Préparer les paramètres du filtre
         const parametres = new URLSearchParams();
 
         if (dateDebut) parametres.append("date_debut", dateDebut);
         if (dateFin) parametres.append("date_fin", dateFin);
 
         const queryString = parametres.toString();
+
         const urlHistorique = queryString
             ? `/transactions/history?${queryString}`
             : "/transactions/history";
 
+        // Récupérer les transactions filtrées
         const response = await fetch(urlHistorique, {
             headers: {
                 "Authorization": "Bearer " + token
@@ -781,21 +804,19 @@ async function chargerTransactions(dateDebut = "", dateFin = "") {
         });
 
         if (!response.ok) {
-            throw new Error("Impossible de récupérer les transactions.");
+            throw new Error("Impossible de charger l'historique.");
         }
 
         const resultat = await response.json();
-        const transactions = resultat.data || [];
-
-        document.getElementById("totalTransactions").textContent =
-            transactions.length;
+       const transactions = Array.isArray(resultat)
+    ? resultat
+    : (resultat.data || []);
 
         const liste = document.getElementById("transactionsList");
-
         liste.replaceChildren();
 
         if (transactions.length === 0) {
-            liste.textContent = "Aucune transaction enregistrée.";
+            liste.textContent = "Aucune transaction enregistrée pour cette période.";
             return;
         }
 
@@ -806,11 +827,9 @@ async function chargerTransactions(dateDebut = "", dateFin = "") {
         const ligneEntete = document.createElement("tr");
 
         ["N°", "Compte", "Opération", "Montant", "Date"].forEach(titre => {
-
             const th = document.createElement("th");
             th.textContent = titre;
             ligneEntete.appendChild(th);
-
         });
 
         thead.appendChild(ligneEntete);
@@ -819,7 +838,6 @@ async function chargerTransactions(dateDebut = "", dateFin = "") {
         const tbody = document.createElement("tbody");
 
         transactions.forEach(transaction => {
-
             const ligne = document.createElement("tr");
 
             const valeurs = [
@@ -833,7 +851,6 @@ async function chargerTransactions(dateDebut = "", dateFin = "") {
             ];
 
             valeurs.forEach((valeur, index) => {
-
                 const td = document.createElement("td");
                 td.textContent = valeur;
 
@@ -842,11 +859,9 @@ async function chargerTransactions(dateDebut = "", dateFin = "") {
                 }
 
                 ligne.appendChild(td);
-
             });
 
             tbody.appendChild(ligne);
-
         });
 
         tableau.appendChild(tbody);
@@ -858,15 +873,12 @@ async function chargerTransactions(dateDebut = "", dateFin = "") {
         liste.appendChild(conteneur);
 
     } catch (error) {
-
         console.error("Erreur historique :", error);
-
         document.getElementById("transactionsList").textContent =
             "Impossible de charger l'historique.";
-
     }
-
 }
+
 
 
 // =====================================
