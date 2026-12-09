@@ -242,6 +242,61 @@
             padding-left: 20px;
         }
 
+
+        /* Filtrage de l'historique */
+        .filter-section {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 18px;
+            margin: 18px 0;
+        }
+
+        .filter-section h3 {
+            margin-top: 0;
+            color: #12336b;
+        }
+
+        .filter-controls {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(160px, 1fr)) auto auto;
+            align-items: end;
+            gap: 14px;
+        }
+
+        .filter-field {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .filter-controls button {
+            min-height: 42px;
+            white-space: nowrap;
+        }
+
+        .filter-controls .reset-button {
+            background: #64748b;
+        }
+
+        .filter-controls .reset-button:hover {
+            background: #475569;
+        }
+
+        #filterMessage {
+            margin-bottom: 0;
+            font-size: 14px;
+        }
+
+        .export-button {
+            margin-bottom: 12px;
+            background: #15803d;
+        }
+
+        .export-button:hover {
+            background: #166534;
+        }
+
         @media (max-width: 700px) {
             .container {
                 padding: 12px;
@@ -256,7 +311,8 @@
             }
 
             .operation-form,
-            .account-form {
+            .account-form,
+            .filter-controls {
                 grid-template-columns: 1fr;
                 gap: 15px;
             }
@@ -324,17 +380,45 @@
         <hr>
 
         <!-- HISTORIQUE -->
-       <section class="section">
-    <h2>Historique des transactions</h2>
+        <section class="section">
+            <h2>Historique des transactions</h2>
 
-    <button type="button" onclick="exporterHistorique()">
-        Exporter l'historique en CSV
-    </button>
+            <div class="filter-section">
+                <h3>Filtrer les transactions par période</h3>
 
-    <div id="transactionsList">
-        Chargement de l'historique...
-    </div>
-</section>
+                <div class="filter-controls">
+                    <div class="filter-field">
+                        <label for="dateDebut">Date de début</label>
+                        <input type="date" id="dateDebut">
+                    </div>
+
+                    <div class="filter-field">
+                        <label for="dateFin">Date de fin</label>
+                        <input type="date" id="dateFin">
+                    </div>
+
+                    <button type="button" onclick="filtrerTransactions()">
+                        Filtrer
+                    </button>
+
+                    <button type="button" class="reset-button"
+                            onclick="reinitialiserFiltre()">
+                        Réinitialiser
+                    </button>
+                </div>
+
+                <p id="filterMessage" class="message"></p>
+            </div>
+
+            <button type="button" class="export-button"
+                    onclick="exporterHistorique()">
+                Exporter les résultats en CSV
+            </button>
+
+            <div id="transactionsList">
+                Chargement de l'historique...
+            </div>
+        </section>
 
         <hr>
 
@@ -676,11 +760,21 @@ function remplirListeComptes(elementId, comptes) {
 // 5. CHARGEMENT DES TRANSACTIONS
 // =====================================
 
-async function chargerTransactions() {
+async function chargerTransactions(dateDebut = "", dateFin = "") {
 
     try {
 
-        const response = await fetch("/transactions/history", {
+        const parametres = new URLSearchParams();
+
+        if (dateDebut) parametres.append("date_debut", dateDebut);
+        if (dateFin) parametres.append("date_fin", dateFin);
+
+        const queryString = parametres.toString();
+        const urlHistorique = queryString
+            ? `/transactions/history?${queryString}`
+            : "/transactions/history";
+
+        const response = await fetch(urlHistorique, {
             headers: {
                 "Authorization": "Bearer " + token
             }
@@ -776,7 +870,37 @@ async function chargerTransactions() {
 
 
 // =====================================
-// 6. CREATION D'UN COMPTE
+// 6. FILTRAGE DE L'HISTORIQUE
+// =====================================
+
+async function filtrerTransactions() {
+    const dateDebut = document.getElementById("dateDebut").value;
+    const dateFin = document.getElementById("dateFin").value;
+    const message = document.getElementById("filterMessage");
+
+    if (dateDebut && dateFin && dateDebut > dateFin) {
+        afficherMessage(
+            message,
+            "La date de début doit être antérieure ou égale à la date de fin.",
+            false
+        );
+        return;
+    }
+
+    afficherMessage(message, "Filtrage en cours...", true);
+    await chargerTransactions(dateDebut, dateFin);
+}
+
+async function reinitialiserFiltre() {
+    document.getElementById("dateDebut").value = "";
+    document.getElementById("dateFin").value = "";
+    document.getElementById("filterMessage").textContent = "";
+    await chargerTransactions();
+}
+
+
+// =====================================
+// 7. CREATION D'UN COMPTE
 // =====================================
 
 document.getElementById("accountForm").addEventListener(
@@ -1076,14 +1200,35 @@ function afficherMessage(element, texte, succes) {
 
 async function exporterHistorique() {
     try {
-        const response = await fetch("/transactions/export", {
+        const dateDebut = document.getElementById("dateDebut").value;
+        const dateFin = document.getElementById("dateFin").value;
+
+        if (dateDebut && dateFin && dateDebut > dateFin) {
+            alert("La date de début doit être antérieure ou égale à la date de fin.");
+            return;
+        }
+
+        const parametres = new URLSearchParams();
+
+        if (dateDebut) parametres.append("date_debut", dateDebut);
+        if (dateFin) parametres.append("date_fin", dateFin);
+
+        const queryString = parametres.toString();
+        const urlExport = queryString
+            ? `/transactions/export?${queryString}`
+            : "/transactions/export";
+
+        const response = await fetch(urlExport, {
             headers: {
                 "Authorization": "Bearer " + token
             }
         });
 
         if (!response.ok) {
-            const erreur = await response.json();
+            let erreur = {};
+            try {
+                erreur = await response.json();
+            } catch (_) {}
             alert(erreur.detail || "Erreur lors de l'exportation.");
             return;
         }
@@ -1097,8 +1242,8 @@ async function exporterHistorique() {
 
         document.body.appendChild(lien);
         lien.click();
-
         lien.remove();
+
         window.URL.revokeObjectURL(url);
 
     } catch (error) {
@@ -1106,7 +1251,6 @@ async function exporterHistorique() {
         alert("Impossible de télécharger l'historique.");
     }
 }
-
 
 
 // =====================================

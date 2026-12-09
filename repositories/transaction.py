@@ -111,13 +111,17 @@ def make_withdrawal(account_id: int, amount: float, user_id: int):
 
 
 
-def get_my_transactions(user_id: int):
+
+def get_my_transactions(
+    user_id: int,
+    date_debut: str = None,
+    date_fin: str = None
+):
     conn = get_db_connection()
     cursor = conn.cursor()
 
     try:
-        cursor.execute(
-            """
+        query = """
             SELECT
                 transactions.transaction_id,
                 transactions.account_id,
@@ -128,12 +132,26 @@ def get_my_transactions(user_id: int):
             INNER JOIN accounts
                 ON transactions.account_id = accounts.account_id
             WHERE accounts.user_id = ?
-            ORDER BY transactions.created_at DESC
-            """,
-            (user_id,)
-        )
+        """
+
+        params = [user_id]
+
+        # Filtrer à partir de la date de début
+        if date_debut:
+            query += " AND date(transactions.created_at) >= date(?)"
+            params.append(date_debut)
+
+        # Filtrer jusqu'à la date de fin
+        if date_fin:
+            query += " AND date(transactions.created_at) <= date(?)"
+            params.append(date_fin)
+
+        query += " ORDER BY transactions.created_at DESC"
+
+        cursor.execute(query, params)
 
         return cursor.fetchall()
 
     finally:
         conn.close()
+
