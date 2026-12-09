@@ -5,10 +5,10 @@ from dotenv import load_dotenv
 from dependencies.exceptions import JWTException
 import os
 
-load_dotenv()
+load_dotenv() 
 
 SECRET_KEY = os.getenv("SECRET_KEY")
-ALGORITHM = os.getenv("ALGORITHM")
+ALGORITHM = os.getenv("ALGORITHM","HS256")
 
 OVERDRAFT_LIMIT = float(os.getenv("OVERDRAFT_LIMIT", 100.0))
 INTEREST_RATE = float(os.getenv("INTEREST_RATE", 1.5))

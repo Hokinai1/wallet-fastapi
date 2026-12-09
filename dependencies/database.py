@@ -39,18 +39,26 @@ def initialize_database():
     )
 
     # # Create transactions table
-    # cursor.execute(
-    #     """
-    #     CREATE TABLE IF NOT EXISTS transactions (
-    #         transaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
-    #         wallet_id INTEGER NOT NULL,
-    #         amount REAL NOT NULL,
-    #         transaction_type TEXT NOT NULL CHECK(transaction_type IN ('credit', 'debit')),
-    #         created_at TEXT NOT NULL,
-    #         FOREIGN KEY (wallet_id) REFERENCES wallets (wallet_id)
-    #     )
-    #     """
-    # )
+   
+    # Supprimer l'ancienne table transactions (correction unique)
+    #cursor.execute("DROP TABLE IF EXISTS transactions")
+
+    # Créer la nouvelle table transactions
+    cursor.execute(
+        """
+        CREATE TABLE IF NOT EXISTS transactions (
+            transaction_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            account_id INTEGER NOT NULL,
+            amount REAL NOT NULL CHECK(amount > 0),
+            transaction_type TEXT NOT NULL CHECK(
+                transaction_type IN ('credit', 'debit')
+            ),
+            created_at TEXT NOT NULL,
+            FOREIGN KEY (account_id) REFERENCES accounts (account_id)
+        )
+        """
+    )
+
 
     conn.commit()
     conn.close()

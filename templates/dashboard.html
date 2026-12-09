@@ -1,0 +1,1127 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mon Wallet - Tableau de bord</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #12336b;
+            color: white;
+            padding: 20px 30px;
+        }
+
+        header h2 {
+            margin: 0;
+        }
+
+        header p {
+            margin-bottom: 0;
+        }
+
+        .logout {
+            float: right;
+            background: #dc2626;
+        }
+
+        .logout:hover {
+            background: #b91c1c;
+        }
+
+        .container {
+            max-width: 1150px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        .welcome {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.04);
+        }
+
+        .card h3 {
+            color: #64748b;
+            font-size: 15px;
+        }
+
+        .card p {
+            color: #2563eb;
+            font-size: 25px;
+            font-weight: bold;
+            margin-bottom: 0;
+        }
+
+        .actions {
+            margin-top: 25px;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        .section {
+            margin: 25px 0;
+        }
+
+        .section h2 {
+            color: #12336b;
+            margin-bottom: 20px;
+        }
+
+        hr {
+            border: none;
+            border-top: 1px solid #e2e8f0;
+            margin: 30px 0;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 7px;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        input, select {
+            padding: 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            width: 100%;
+            font-size: 14px;
+            background: white;
+        }
+
+        label {
+            font-weight: bold;
+            color: #334155;
+            font-size: 14px;
+        }
+
+        .accounts-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: white;
+        }
+
+        .accounts-table th,
+        .accounts-table td {
+            padding: 13px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+            white-space: nowrap;
+        }
+
+        .accounts-table th {
+            background: #12336b;
+            color: white;
+            font-size: 14px;
+        }
+
+        .accounts-table td {
+            font-size: 14px;
+        }
+
+        .accounts-table tr:hover {
+            background: #f1f5f9;
+        }
+
+        .balance {
+            font-weight: bold;
+            color: #2563eb;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        /* Formulaire de création de compte */
+        .account-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            align-items: end;
+            gap: 20px;
+        }
+
+        .form-field {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+        }
+
+        .account-form button {
+            height: 43px;
+        }
+
+        /* Formulaires de dépôt et retrait */
+        .operation-form {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr auto;
+            align-items: end;
+            gap: 20px;
+            width: 100%;
+        }
+
+        .operation-field {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
+            min-width: 0;
+        }
+
+        .operation-field input,
+        .operation-field select {
+            height: 45px;
+        }
+
+        .operation-form button {
+            height: 45px;
+            min-width: 180px;
+        }
+
+        .message {
+            margin-top: 12px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .success {
+            color: #15803d;
+        }
+
+        .error {
+            color: #dc2626;
+        }
+
+        .deposit-section {
+            border-left: 4px solid #16a34a;
+            padding-left: 20px;
+        }
+
+        .withdraw-section {
+            border-left: 4px solid #dc2626;
+            padding-left: 20px;
+        }
+
+        @media (max-width: 700px) {
+            .container {
+                padding: 12px;
+            }
+
+            .actions {
+                padding: 15px;
+            }
+
+            header {
+                padding: 18px;
+            }
+
+            .operation-form,
+            .account-form {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+
+            .operation-form button,
+            .account-form button {
+                width: 100%;
+            }
+
+            .deposit-section,
+            .withdraw-section {
+                padding-left: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <button class="logout" onclick="logout()">Déconnexion</button>
+    <h2>Mon Wallet</h2>
+    <p>Votre portefeuille électronique</p>
+</header>
+
+<div class="container">
+
+    <!-- ACCUEIL -->
+    <div class="welcome">
+        <h2 id="welcomeMessage">Bienvenue sur votre tableau de bord !</h2>
+        <p>Gérez vos comptes et vos opérations financières en toute simplicité.</p>
+    </div>
+
+    <!-- STATISTIQUES -->
+    <div class="cards">
+
+        <div class="card">
+            <h3>Mes comptes</h3>
+            <p id="totalAccounts">0</p>
+        </div>
+
+        <div class="card">
+            <h3>Solde total</h3>
+            <p id="totalBalance">0</p>
+        </div>
+
+        <div class="card">
+            <h3>Transactions</h3>
+            <p id="totalTransactions">0</p>
+        </div>
+
+    </div>
+
+    <div class="actions">
+
+        <!-- LISTE DES COMPTES -->
+        <section class="section">
+            <h2>Mes comptes</h2>
+
+            <div id="accountsList">
+                Chargement des comptes...
+            </div>
+        </section>
+
+        <hr>
+
+        <!-- HISTORIQUE -->
+       <section class="section">
+    <h2>Historique des transactions</h2>
+
+    <button type="button" onclick="exporterHistorique()">
+        Exporter l'historique en CSV
+    </button>
+
+    <div id="transactionsList">
+        Chargement de l'historique...
+    </div>
+</section>
+
+        <hr>
+
+        <!-- CREATION DE COMPTE -->
+        <section class="section">
+            <h2>Ouvrir un nouveau compte</h2>
+
+            <form id="accountForm" class="account-form">
+
+                <div class="form-field">
+                    <label for="account_type">Type de compte</label>
+
+                    <select id="account_type" required>
+                        <option value="savings">Compte épargne</option>
+                        <option value="checking">Compte courant</option>
+                    </select>
+                </div>
+
+                <div class="form-field">
+                    <label for="balance">Dépôt initial</label>
+
+                    <input
+                        type="number"
+                        id="balance"
+                        min="0"
+                        step="0.01"
+                        value="0"
+                        required
+                    >
+                </div>
+
+                <button type="submit">Créer mon compte</button>
+
+            </form>
+
+            <p id="accountMessage" class="message"></p>
+        </section>
+
+        <hr>
+
+        <!-- DEPOT -->
+        <section class="section deposit-section">
+
+            <h2>Effectuer un dépôt</h2>
+
+            <form id="depositForm" class="operation-form">
+
+                <div class="operation-field">
+                    <label for="depositAccount">Compte à créditer</label>
+
+                    <select id="depositAccount" required>
+                        <option value="">Sélectionner un compte</option>
+                    </select>
+                </div>
+
+                <div class="operation-field">
+                    <label for="depositAmount">Montant à déposer</label>
+
+                    <input
+                        type="number"
+                        id="depositAmount"
+                        min="0.01"
+                        step="0.01"
+                        placeholder="Saisir le montant"
+                        required
+                    >
+                </div>
+
+                <button type="submit">Effectuer le dépôt</button>
+
+            </form>
+
+            <p id="depositMessage" class="message"></p>
+
+        </section>
+
+        <hr>
+
+        <!-- RETRAIT -->
+        <section class="section withdraw-section">
+
+            <h2>Effectuer un retrait</h2>
+
+            <form id="withdrawForm" class="operation-form">
+
+                <div class="operation-field">
+                    <label for="withdrawAccount">Compte à débiter</label>
+
+                    <select id="withdrawAccount" required>
+                        <option value="">Sélectionner un compte</option>
+                    </select>
+                </div>
+
+                <div class="operation-field">
+                    <label for="withdrawAmount">Montant à retirer</label>
+
+                    <input
+                        type="number"
+                        id="withdrawAmount"
+                        min="0.01"
+                        step="0.01"
+                        placeholder="Saisir le montant"
+                        required
+                    >
+                </div>
+
+                <button type="submit">Effectuer le retrait</button>
+
+            </form>
+
+            <p id="withdrawMessage" class="message"></p>
+
+        </section>
+
+        <hr>
+
+        <!-- DOCUMENTATION -->
+        <section class="section">
+            <h2>Documentation</h2>
+
+            <p>
+                Consultez la documentation de l'API pour découvrir
+                les différentes fonctionnalités de Mon Wallet.
+            </p>
+
+            <button onclick="window.location.href='/docs'">
+                Documentation API
+            </button>
+        </section>
+
+    </div>
+
+</div>
+
+<script>
+
+// =====================================
+// 1. AUTHENTIFICATION
+// =====================================
+
+const token = localStorage.getItem("access_token");
+
+let currentUserId = null;
+
+if (!token) {
+    window.location.replace("/");
+} else {
+    verifierUtilisateur();
+}
+
+
+// =====================================
+// 2. VERIFICATION DE L'UTILISATEUR
+// =====================================
+
+async function verifierUtilisateur() {
+
+    try {
+
+        const response = await fetch("/custom/me", {
+            headers: {
+                "Authorization": "Bearer " + token
+            }
+        });
+
+        if (!response.ok) {
+            localStorage.removeItem("access_token");
+            window.location.replace("/");
+            return;
+        }
+
+        const userData = await response.json();
+
+        currentUserId = userData.data.user_id;
+
+        document.getElementById("welcomeMessage").textContent =
+            "Bienvenue, " + userData.data.username + " !";
+
+        await chargerComptes();
+        await chargerTransactions();
+
+    } catch (error) {
+
+        console.error("Erreur de vérification :", error);
+
+    }
+}
+
+
+// =====================================
+// 3. CHARGEMENT DES COMPTES
+// =====================================
+
+async function chargerComptes() {
+
+    try {
+
+        const response = await fetch("/accounts/all", {
+            headers: {
+                "Authorization": "Bearer " + token
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error("Impossible de récupérer les comptes.");
+        }
+
+        const resultat = await response.json();
+        const comptes = resultat.data || [];
+
+        // Mise à jour des statistiques
+        document.getElementById("totalAccounts").textContent =
+            comptes.length;
+
+        const soldeTotal = comptes.reduce(
+            (total, compte) =>
+                total + Number(compte.balance || 0),
+            0
+        );
+
+        document.getElementById("totalBalance").textContent =
+            soldeTotal.toLocaleString("fr-FR");
+
+        // Alimenter les deux listes de comptes
+        remplirListeComptes("depositAccount", comptes);
+        remplirListeComptes("withdrawAccount", comptes);
+
+        // Afficher les comptes
+        const liste = document.getElementById("accountsList");
+
+        liste.replaceChildren();
+
+        if (comptes.length === 0) {
+            liste.textContent =
+                "Vous ne possédez aucun compte pour le moment.";
+            return;
+        }
+
+        const tableau = document.createElement("table");
+        tableau.className = "accounts-table";
+
+        const thead = document.createElement("thead");
+        const ligneEntete = document.createElement("tr");
+
+        ["N° du compte", "Type de compte", "Solde"].forEach(titre => {
+
+            const th = document.createElement("th");
+            th.textContent = titre;
+            ligneEntete.appendChild(th);
+
+        });
+
+        thead.appendChild(ligneEntete);
+        tableau.appendChild(thead);
+
+        const tbody = document.createElement("tbody");
+
+        comptes.forEach(compte => {
+
+            const ligne = document.createElement("tr");
+
+            const numero = document.createElement("td");
+            numero.textContent = compte.account_id;
+
+            const type = document.createElement("td");
+            type.textContent =
+                compte.account_type === "savings"
+                    ? "Compte épargne"
+                    : "Compte courant";
+
+            const solde = document.createElement("td");
+            solde.className = "balance";
+            solde.textContent =
+                Number(compte.balance).toLocaleString("fr-FR");
+
+            ligne.append(numero, type, solde);
+            tbody.appendChild(ligne);
+
+        });
+
+        tableau.appendChild(tbody);
+
+        const conteneur = document.createElement("div");
+        conteneur.className = "table-container";
+        conteneur.appendChild(tableau);
+
+        liste.appendChild(conteneur);
+
+    } catch (error) {
+
+        console.error("Erreur de chargement des comptes :", error);
+
+        document.getElementById("accountsList").textContent =
+            "Impossible de charger vos comptes.";
+
+    }
+}
+
+
+// =====================================
+// 4. REMPLIR LES LISTES DE COMPTES
+// =====================================
+
+function remplirListeComptes(elementId, comptes) {
+
+    const select = document.getElementById(elementId);
+
+    select.replaceChildren();
+
+    const optionInitiale = document.createElement("option");
+
+    optionInitiale.value = "";
+    optionInitiale.textContent = "Sélectionner un compte";
+
+    select.appendChild(optionInitiale);
+
+    comptes.forEach(compte => {
+
+        const option = document.createElement("option");
+
+        option.value = compte.account_id;
+
+        option.textContent =
+            (compte.account_type === "savings"
+                ? "Compte épargne"
+                : "Compte courant")
+            + " - N° " + compte.account_id
+            + " - Solde : "
+            + Number(compte.balance).toLocaleString("fr-FR");
+
+        select.appendChild(option);
+
+    });
+
+}
+
+
+// =====================================
+// 5. CHARGEMENT DES TRANSACTIONS
+// =====================================
+
+async function chargerTransactions() {
+
+    try {
+
+        const response = await fetch("/transactions/history", {
+            headers: {
+                "Authorization": "Bearer " + token
+            }
+        });
+
+        if (!response.ok) {
+            throw new Error("Impossible de récupérer les transactions.");
+        }
+
+        const resultat = await response.json();
+        const transactions = resultat.data || [];
+
+        document.getElementById("totalTransactions").textContent =
+            transactions.length;
+
+        const liste = document.getElementById("transactionsList");
+
+        liste.replaceChildren();
+
+        if (transactions.length === 0) {
+            liste.textContent = "Aucune transaction enregistrée.";
+            return;
+        }
+
+        const tableau = document.createElement("table");
+        tableau.className = "accounts-table";
+
+        const thead = document.createElement("thead");
+        const ligneEntete = document.createElement("tr");
+
+        ["N°", "Compte", "Opération", "Montant", "Date"].forEach(titre => {
+
+            const th = document.createElement("th");
+            th.textContent = titre;
+            ligneEntete.appendChild(th);
+
+        });
+
+        thead.appendChild(ligneEntete);
+        tableau.appendChild(thead);
+
+        const tbody = document.createElement("tbody");
+
+        transactions.forEach(transaction => {
+
+            const ligne = document.createElement("tr");
+
+            const valeurs = [
+                transaction.transaction_id,
+                transaction.account_id,
+                transaction.transaction_type === "credit"
+                    ? "Dépôt"
+                    : "Retrait",
+                Number(transaction.amount).toLocaleString("fr-FR"),
+                new Date(transaction.created_at).toLocaleString("fr-FR")
+            ];
+
+            valeurs.forEach((valeur, index) => {
+
+                const td = document.createElement("td");
+                td.textContent = valeur;
+
+                if (index === 3) {
+                    td.className = "balance";
+                }
+
+                ligne.appendChild(td);
+
+            });
+
+            tbody.appendChild(ligne);
+
+        });
+
+        tableau.appendChild(tbody);
+
+        const conteneur = document.createElement("div");
+        conteneur.className = "table-container";
+        conteneur.appendChild(tableau);
+
+        liste.appendChild(conteneur);
+
+    } catch (error) {
+
+        console.error("Erreur historique :", error);
+
+        document.getElementById("transactionsList").textContent =
+            "Impossible de charger l'historique.";
+
+    }
+
+}
+
+
+// =====================================
+// 6. CREATION D'UN COMPTE
+// =====================================
+
+document.getElementById("accountForm").addEventListener(
+    "submit",
+    async function(event) {
+
+        event.preventDefault();
+
+        const accountType =
+            document.getElementById("account_type").value;
+
+        const balance =
+            Number(document.getElementById("balance").value);
+
+        const message =
+            document.getElementById("accountMessage");
+
+        if (currentUserId === null) {
+            afficherMessage(message, "Utilisateur non identifié.", false);
+            return;
+        }
+
+        try {
+
+            const response = await fetch("/accounts/create", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + token
+                },
+
+                body: JSON.stringify({
+                    user_id: currentUserId,
+                    account_type: accountType,
+                    balance: balance
+                })
+
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                afficherMessage(
+                    message,
+                    result.detail || "Erreur lors de la création.",
+                    false
+                );
+                return;
+            }
+
+            afficherMessage(message, "Compte créé avec succès !", true);
+
+            document.getElementById("accountForm").reset();
+
+            await chargerComptes();
+            await chargerTransactions();
+
+        } catch (error) {
+
+            console.error(error);
+
+            afficherMessage(
+                message,
+                "Impossible de contacter le serveur.",
+                false
+            );
+
+        }
+
+    }
+);
+
+
+// =====================================
+// 7. EFFECTUER UN DEPOT
+// =====================================
+
+document.getElementById("depositForm").addEventListener(
+    "submit",
+    async function(event) {
+
+        event.preventDefault();
+
+        const accountId =
+            Number(document.getElementById("depositAccount").value);
+
+        const amount =
+            Number(document.getElementById("depositAmount").value);
+
+        const message =
+            document.getElementById("depositMessage");
+
+        if (!accountId || !Number.isFinite(amount) || amount <= 0) {
+            afficherMessage(
+                message,
+                "Veuillez sélectionner un compte et saisir un montant valide.",
+                false
+            );
+            return;
+        }
+
+        try {
+
+            const response = await fetch("/transactions/deposit", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + token
+                },
+
+                body: JSON.stringify({
+                    account_id: accountId,
+                    amount: amount,
+                    transaction_type: "credit"
+                })
+
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                afficherMessage(
+                    message,
+                    result.detail || "Erreur lors du dépôt.",
+                    false
+                );
+                return;
+            }
+
+            afficherMessage(
+                message,
+                "Dépôt effectué avec succès !",
+                true
+            );
+
+            document.getElementById("depositForm").reset();
+
+            await chargerComptes();
+            await chargerTransactions();
+
+        } catch (error) {
+
+            console.error("Erreur de dépôt :", error);
+
+            afficherMessage(
+                message,
+                "Impossible de contacter le serveur.",
+                false
+            );
+
+        }
+
+    }
+);
+
+
+// =====================================
+// 8. EFFECTUER UN RETRAIT
+// =====================================
+
+document.getElementById("withdrawForm").addEventListener(
+    "submit",
+    async function(event) {
+
+        event.preventDefault();
+
+        const accountId =
+            Number(document.getElementById("withdrawAccount").value);
+
+        const amount =
+            Number(document.getElementById("withdrawAmount").value);
+
+        const message =
+            document.getElementById("withdrawMessage");
+
+        if (!accountId || !Number.isFinite(amount) || amount <= 0) {
+            afficherMessage(
+                message,
+                "Veuillez sélectionner un compte et saisir un montant valide.",
+                false
+            );
+            return;
+        }
+
+        // Vérifier le solde disponible à partir des comptes chargés
+        const comptesResponse = await fetch("/accounts/all", {
+            headers: {
+                "Authorization": "Bearer " + token
+            }
+        });
+
+        if (!comptesResponse.ok) {
+            afficherMessage(
+                message,
+                "Impossible de vérifier le solde du compte.",
+                false
+            );
+            return;
+        }
+
+        const comptesResultat = await comptesResponse.json();
+
+        const compte = (comptesResultat.data || []).find(
+            item => Number(item.account_id) === accountId
+        );
+
+        if (!compte) {
+            afficherMessage(message, "Compte introuvable.", false);
+            return;
+        }
+
+        if (amount > Number(compte.balance)) {
+            afficherMessage(
+                message,
+                "Solde insuffisant pour effectuer ce retrait.",
+                false
+            );
+            return;
+        }
+
+        try {
+
+            const response = await fetch("/transactions/withdraw", {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + token
+                },
+
+                body: JSON.stringify({
+                    account_id: accountId,
+                    amount: amount,
+                    transaction_type: "debit"
+                })
+
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                afficherMessage(
+                    message,
+                    result.detail || "Erreur lors du retrait.",
+                    false
+                );
+                return;
+            }
+
+            afficherMessage(
+                message,
+                "Retrait effectué avec succès !",
+                true
+            );
+
+            document.getElementById("withdrawForm").reset();
+
+            await chargerComptes();
+            await chargerTransactions();
+
+        } catch (error) {
+
+            console.error("Erreur de retrait :", error);
+
+            afficherMessage(
+                message,
+                "Impossible de contacter le serveur.",
+                false
+            );
+
+        }
+
+    }
+);
+
+
+// =====================================
+// 9. AFFICHAGE DES MESSAGES
+// =====================================
+
+function afficherMessage(element, texte, succes) {
+
+    element.textContent = texte;
+
+    element.className = succes
+        ? "message success"
+        : "message error";
+
+}
+
+
+
+async function exporterHistorique() {
+    try {
+        const response = await fetch("/transactions/export", {
+            headers: {
+                "Authorization": "Bearer " + token
+            }
+        });
+
+        if (!response.ok) {
+            const erreur = await response.json();
+            alert(erreur.detail || "Erreur lors de l'exportation.");
+            return;
+        }
+
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+
+        const lien = document.createElement("a");
+        lien.href = url;
+        lien.download = "historique_transactions.csv";
+
+        document.body.appendChild(lien);
+        lien.click();
+
+        lien.remove();
+        window.URL.revokeObjectURL(url);
+
+    } catch (error) {
+        console.error("Erreur d'exportation :", error);
+        alert("Impossible de télécharger l'historique.");
+    }
+}
+
+
+
+// =====================================
+// 10. DECONNEXION
+// =====================================
+
+function logout() {
+
+    localStorage.removeItem("access_token");
+
+    window.location.replace("/");
+
+}
+
+</script>
+
+</body>
+</html>
